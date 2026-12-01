@@ -1,0 +1,494 @@
+{
+  "datasets": [
+    {
+      "name": "206ff82a",
+      "displayName": "pix_mensal",
+      "queryLines": [
+        "SELECT\n",
+        "  f.mes_ref,\n",
+        "  d.municipio, d.estado, d.regiao,\n",
+        "  f.qt_transacoes_enviadas, f.qt_transacoes_recebidas,\n",
+        "  f.vl_enviado, f.vl_recebido,\n",
+        "  f.vl_pagador_pf, f.vl_pagador_pj\n",
+        "FROM pix_prod.gold.fato_pix_mensal f\n",
+        "JOIN pix_prod.gold.dim_municipio d\n",
+        "  ON f.municipio_ibge = d.municipio_ibge"
+      ]
+    },
+    {
+      "name": "pix_top10_estados",
+      "displayName": "saldo_liquido_por_estado",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT d.estado AS estado, f.mes_ref, SUM(f.vl_recebido) - SUM(f.vl_enviado) AS saldo_liquido\nFROM pix_prod.gold.fato_pix_mensal f\nJOIN pix_prod.gold.dim_municipio d\n  ON f.municipio_ibge = d.municipio_ibge\nWHERE d.estado IS NOT NULL AND d.estado <> '' AND d.estado <> 'NAO INFORMADO'\nGROUP BY d.estado, f.mes_ref\nORDER BY saldo_liquido DESC",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "displayName": "Count",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "4b727d74",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "1634a94b",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "206ff82a",
+                  "fields": [
+                    {
+                      "name": "mes_ref",
+                      "expression": "`mes_ref`"
+                    },
+                    {
+                      "name": "sum(vl_enviado)",
+                      "expression": "SUM(`vl_enviado`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total PIX value sent by month",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes_ref",
+                  "format": {
+                    "date": "year-month-day",
+                    "type": "date"
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(vl_enviado)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "linha_enviado_recebido",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "206ff82a",
+                  "fields": [
+                    {
+                      "name": "mes_ref",
+                      "expression": "`mes_ref`"
+                    },
+                    {
+                      "name": "sum(vl_enviado)",
+                      "expression": "SUM(`vl_enviado`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Evolução do valor enviado por mês",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "lineShape": "smooth"
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes_ref",
+                  "format": {
+                    "date": "year-month-day",
+                    "type": "date"
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(vl_enviado)",
+                  "displayName": "Valor enviado (R$)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top10_estados_enviado",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pix_top10_estados",
+                  "fields": [
+                    {
+                      "name": "estado",
+                      "expression": "`estado`"
+                    },
+                    {
+                      "name": "sum(saldo_liquido)",
+                      "expression": "SUM(`saldo_liquido`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Saldo líquido por estado (recebido − enviado)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 1
+                  }
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "estado",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(saldo_liquido)",
+                  "displayName": "Saldo Líquido",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "barra_pf_pj_regiao",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "206ff82a",
+                  "fields": [
+                    {
+                      "name": "regiao",
+                      "expression": "`regiao`"
+                    },
+                    {
+                      "name": "sum(vl_pagador_pf)",
+                      "expression": "SUM(`vl_pagador_pf`)"
+                    },
+                    {
+                      "name": "sum(vl_pagador_pj)",
+                      "expression": "SUM(`vl_pagador_pj`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Valores enviados por pagadores PF e PJ por região",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "regiao",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fields": [
+                    {
+                      "fieldName": "sum(vl_pagador_pf)",
+                      "displayName": "Pessoa Física"
+                    },
+                    {
+                      "fieldName": "sum(vl_pagador_pj)",
+                      "displayName": "Pessoa Jurídica"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "contador_enviado_ultimo_mes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "206ff82a",
+                  "fields": [
+                    {
+                      "name": "mes_ref",
+                      "expression": "`mes_ref`"
+                    },
+                    {
+                      "name": "sum(vl_enviado)",
+                      "expression": "SUM(`vl_enviado`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`mes_ref`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total enviado no último mês"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(vl_enviado)"
+                },
+                "period": {
+                  "fieldName": "mes_ref"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 3
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "filtro_periodo_mensal",
+            "queries": [
+              {
+                "name": "dashboards/01f1edba54631c618af220707058dfd1/datasets/01f1edba74df1476979206bb6617678c_mes_ref",
+                "query": {
+                  "datasetName": "206ff82a",
+                  "fields": [
+                    {
+                      "name": "mes_ref",
+                      "expression": "`mes_ref`"
+                    },
+                    {
+                      "name": "mes_ref_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1edba54631c618af220707058dfd1/datasets/01f1edbb464511e69de4735778f3af24_mes_ref",
+                "query": {
+                  "datasetName": "pix_top10_estados",
+                  "fields": [
+                    {
+                      "name": "mes_ref",
+                      "expression": "`mes_ref`"
+                    },
+                    {
+                      "name": "mes_ref_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "presets": [
+                {
+                  "expression": "now/M~now/M"
+                },
+                {
+                  "expression": "now-1M/M~now-1M/M"
+                },
+                {
+                  "expression": "now-1M/M~now/M"
+                },
+                {
+                  "expression": "now-3M/M~now/M"
+                },
+                {
+                  "expression": "now-6M/M~now/M"
+                },
+                {
+                  "expression": "now-12M/M~now/M"
+                },
+                {
+                  "expression": "now/y~now/y"
+                },
+                {
+                  "expression": "now-1y/y~now-1y/y"
+                }
+              ],
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Período"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "mes_ref",
+                    "queryName": "dashboards/01f1edba54631c618af220707058dfd1/datasets/01f1edba74df1476979206bb6617678c_mes_ref"
+                  },
+                  {
+                    "fieldName": "mes_ref",
+                    "queryName": "dashboards/01f1edba54631c618af220707058dfd1/datasets/01f1edbb464511e69de4735778f3af24_mes_ref"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
